@@ -1,4 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  type MenuItemConstructorOptions
+} from 'electron'
 import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
@@ -128,6 +135,36 @@ function resolveWindowIcon(): string | undefined {
     join(app.getAppPath(), 'build', 'icon.ico')
   ].filter(Boolean)
   return candidates.find((candidate) => existsSync(candidate))
+}
+
+/**
+ * Меню приложения. По умолчанию Electron регистрирует Ctrl+Z за пунктом
+ * «Отменить» меню «Правка», и комбинация не доходит до страницы. Отключаем
+ * регистрацию у Undo/Redo, чтобы работал общий стек отмены карты (Ctrl+Z),
+ * а остальные системные действия (копирование, вставка) остаются в меню.
+ */
+function installApplicationMenu(): void {
+  const template: MenuItemConstructorOptions[] = [
+    ...(process.platform === 'darwin'
+      ? ([{ role: 'appMenu' }] as MenuItemConstructorOptions[])
+      : []),
+    { role: 'fileMenu' },
+    {
+      label: 'Правка',
+      submenu: [
+        { role: 'undo', registerAccelerator: false },
+        { role: 'redo', registerAccelerator: false },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' }
+      ]
+    },
+    { role: 'viewMenu' },
+    { role: 'windowMenu' }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 
 function createMainWindow(): void {
@@ -746,6 +783,7 @@ if (!gotLock) {
     }
 
     registerIpc()
+    installApplicationMenu()
     createMainWindow()
 
     app.on('activate', () => {
