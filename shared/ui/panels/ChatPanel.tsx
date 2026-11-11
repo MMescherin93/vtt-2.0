@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { ChatMessage, PlayerInfo } from '../../types/session'
 import { colorForPlayer } from '../../utils/color'
+import { EmojiPicker } from '../EmojiPicker'
 import { FloatingPanel } from '../FloatingPanel'
-import { ChatIcon, SendIcon } from '../icons'
+import { ChatIcon, EmojiIcon, SendIcon } from '../icons'
 
 export interface ChatPanelProps {
   messages: ChatMessage[]
@@ -32,7 +33,9 @@ export function ChatPanel({
   defaultPosition = { x: 24, y: 320 }
 }: ChatPanelProps) {
   const [text, setText] = useState('')
+  const [emojiOpen, setEmojiOpen] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const element = listRef.current
@@ -89,24 +92,52 @@ export function ChatPanel({
         )}
       </div>
 
-      <form onSubmit={submit} className="flex gap-2 border-t border-white/10 p-2">
-        <input
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder={disabled ? 'Нет связи с хостом…' : 'Сообщение…'}
-          disabled={disabled}
-          maxLength={2000}
-          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-indigo-500/70 disabled:opacity-50"
-        />
-        <button
-          type="submit"
-          disabled={disabled || text.trim().length === 0}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="Отправить сообщение"
-        >
-          <SendIcon size={16} />
-        </button>
-      </form>
+      <div className="relative border-t border-white/10 p-2">
+        {emojiOpen && (
+          <div className="absolute bottom-full right-2 z-50 mb-2">
+            <EmojiPicker
+              compact
+              onPick={(emoji) => {
+                setText((current) => (current + emoji).slice(0, 2000))
+                setEmojiOpen(false)
+                inputRef.current?.focus()
+              }}
+            />
+          </div>
+        )}
+        <form onSubmit={submit} className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setEmojiOpen((open) => !open)}
+            title="Эмодзи"
+            aria-label="Вставить эмодзи"
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+              emojiOpen
+                ? 'border-indigo-400/60 bg-indigo-500/25 text-indigo-100'
+                : 'border-white/10 bg-black/30 text-gray-400 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <EmojiIcon size={16} />
+          </button>
+          <input
+            ref={inputRef}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder={disabled ? 'Нет связи с хостом…' : 'Сообщение…'}
+            disabled={disabled}
+            maxLength={2000}
+            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-indigo-500/70 disabled:opacity-50"
+          />
+          <button
+            type="submit"
+            disabled={disabled || text.trim().length === 0}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Отправить сообщение"
+          >
+            <SendIcon size={16} />
+          </button>
+        </form>
+      </div>
     </FloatingPanel>
   )
 }

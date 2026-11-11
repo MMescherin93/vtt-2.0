@@ -23,6 +23,7 @@ import {
 import { appendFogOp } from '../utils/fog'
 import { layoutMaps, MAP_GAP } from '../utils/maps'
 import { FitIcon, ZoomInIcon, ZoomOutIcon } from './icons'
+import { isTypingTarget } from './keyboard'
 import { useElementSize } from './useElementSize'
 import { DrawingsLayer } from './board/DrawingsLayer'
 import { FogLayer } from './board/FogLayer'
@@ -51,12 +52,6 @@ type Draft =
   | { kind: 'draw'; mode: 'pencil' | 'eraser'; points: number[] }
   | { kind: 'fog-stroke'; points: number[]; op: 'reveal' | 'conceal' }
   | { kind: 'fog-rect'; start: Point; current: Point }
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  const tag = target.tagName
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
-}
 
 function ZoomButton({
   label,
@@ -106,6 +101,10 @@ export function Board({
   onRemoveText,
   onFogChange,
   onFilesDropped,
+  beacons = [],
+  onPointerPing,
+  emoji = '😀',
+  emojiSize = 48,
   showTokenLabels = true,
   focusMap = null,
   onActiveMapChange,
@@ -138,8 +137,7 @@ export function Board({
   const [camera, setCamera] = useState<Camera>(
     () =>
       loadCamera(storageKey) ??
-      loadCamera(`${cameraKey}:${field.width}x${field.height}`) ??
-      { x: 0, y: 0, scale: 1 }
+      loadCamera(`${cameraKey}:${field.width}x${field.height}`) ?? { x: 0, y: 0, scale: 1 }
   )
   const [spaceDown, setSpaceDown] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -148,6 +146,8 @@ export function Board({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textCommitRef = useRef(false)
   const [dragOver, setDragOver] = useState(false)
+  const pointerDownRef = useRef(false)
+  const lastPingRef = useRef(0)
 
   const isGm = role === 'gm'
   const canEditFog = isGm && !disabled
@@ -236,6 +236,18 @@ export function Board({
       return screenToWorld(camera, pointer)
     },
     [camera]
+  )
+
+  /** Маячок указки: не чаще одного события в 60 мс, чтобы не флудить сокет */
+  const pingPointer = useCallback(
+    (point: Point, force = false) => {
+      if (!onPointerPing) return
+      const now = Date.now()
+      if (!force && now - lastPingRef.current < 60) return
+      lastPingRef.current = now
+      onPointerPing(point.x, point.y)
+    },
+    [onPointerPing]
   )
 
   const handleWheel = useCallback(
@@ -347,6 +359,31 @@ export function Board({
       const stage = event.target.getStage()
       if (!stage) return
 
+      if (tool === 'pointer') {
+        if (disabled) return
+        const point = pointerWorld(stage)
+        if (!point) return
+        pointerDownRef.current = true
+        pingPointer(point, true)
+        return
+      }
+
+      if (tool === 'emoji') {
+        if (disabled) return
+        const point = pointerWorld(stage)
+        if (!point) return
+        const value = emoji.trim()
+        if (!value) return
+        onAddText({
+          x: point.x - emojiSize * 0.45,
+          y: point.y - emojiSize * 0.55,
+          text: value,
+          color: '#f8fafc',
+          fontSize: Math.max(16, Math.min(200, emojiSize))
+        })
+        return
+      }
+
       if (tool === 'text') {
         if (disabled) return
         if (textDraft) {
@@ -409,17 +446,26 @@ export function Board({
       canEditFog,
       fogTool,
       onSelectToken,
+      onAddText,
       textDraft,
       commitText,
       drawStyle.color,
-      textSize
+      textSize,
+      emoji,
+      emojiSize,
+      pingPointer
     ]
   )
 
   const handleMouseMove = useCallback(
     (event: KonvaEventObject<MouseEvent>) => {
-      if (!draft) return
       const stage = event.target.getStage()
+      if (tool === 'pointer' && pointerDownRef.current) {
+        const point = pointerWorld(stage)
+        if (point) pingPointer(point)
+        return
+      }
+      if (!draft) return
       const point = pointerWorld(stage)
       if (!point) return
 
@@ -435,7 +481,7 @@ export function Board({
       if (dx * dx + dy * dy < 9) return
       setDraft({ ...draft, points: [...points, point.x, point.y] })
     },
-    [draft, pointerWorld]
+    [draft, pointerWorld, tool, pingPointer]
   )
 
   const commitDraft = useCallback(() => {
@@ -483,6 +529,7 @@ export function Board({
   }, [draft, drawStyle, fogBrushSize, onAddDrawing, onFogChange, session.fogOfWar])
 
   const handleMouseUp = useCallback(() => {
+    pointerDownRef.current = false
     commitDraft()
   }, [commitDraft])
 
@@ -545,13 +592,17 @@ export function Board({
   const cursorClass =
     tool === 'text'
       ? 'cursor-text'
-      : isDrawingTool
-        ? 'cursor-crosshair'
-        : panEnabled
-          ? dragOver
-            ? 'cursor-copy'
-            : 'cursor-grab'
-          : 'cursor-default'
+      : tool === 'pointer'
+        ? 'cursor-pointer'
+        : tool === 'emoji'
+          ? 'cursor-crosshair'
+          : isDrawingTool
+            ? 'cursor-crosshair'
+            : panEnabled
+              ? dragOver
+                ? 'cursor-copy'
+                : 'cursor-grab'
+              : 'cursor-default'
 
   const handleDrop = (event: ReactDragEvent<HTMLDivElement>): void => {
     event.preventDefault()
@@ -712,6 +763,29 @@ export function Board({
           </Layer>
         </Stage>
       )}
+
+      {beacons.map((beacon) => (
+        <div
+          key={beacon.id}
+          className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+          style={{
+            left: camera.x + beacon.x * camera.scale,
+            top: camera.y + beacon.y * camera.scale
+          }}
+        >
+          <span
+            className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full opacity-40"
+            style={{ backgroundColor: beacon.color }}
+          />
+          <span
+            className="relative block h-3.5 w-3.5 rounded-full border-2 border-white/90 shadow-[0_0_14px_rgba(0,0,0,0.6)]"
+            style={{ backgroundColor: beacon.color }}
+          />
+          <span className="absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-[#12141c]/90 px-1.5 py-0.5 text-[10px] font-medium text-gray-100 shadow-lg backdrop-blur">
+            {beacon.userName}
+          </span>
+        </div>
+      ))}
 
       <div className="pointer-events-auto absolute bottom-14 right-4 z-40 flex flex-col items-center gap-1">
         <ZoomButton label="Приблизить" onClick={() => zoomBy(1.2)}>

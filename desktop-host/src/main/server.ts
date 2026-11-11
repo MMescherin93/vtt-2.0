@@ -14,6 +14,7 @@ import type {
   MapText,
   Note,
   PlayerInfo,
+  PointerBeacon,
   ServerToClientEvents,
   Session,
   SocketData,
@@ -73,6 +74,10 @@ export interface VttServer {
   tokenRemoved(tokenId: string): void
   fogUpdated(fog: FogOfWarData): void
   drawingAdded(drawing: Drawing): void
+  /** Удалить рисунок у всех участников (отмена действия) */
+  drawingRemoved(drawingId: string): void
+  /** Маячок указки Мастера (цвет — как у точки в чате) */
+  pointerShown(x: number, y: number): void
   textAdded(text: MapText): void
   textUpdated(text: MapText): void
   textRemoved(textId: string): void
@@ -586,6 +591,28 @@ export function startVttServer(options: VttServerOptions): VttServer {
     socket.emit('error:message', { message })
   }
 
+  /** Маячок указки в допустимых пределах полотна */
+  const createBeacon = (
+    session: Session,
+    userId: string,
+    userName: string,
+    x: number,
+    y: number
+  ): PointerBeacon => {
+    const world = worldSize(session.maps, undefined, session.settings.mapLayout)
+    const maxX = world.width > 0 ? world.width : 10000
+    const maxY = world.height > 0 ? world.height : 10000
+    return {
+      id: newId('ptr'),
+      userId,
+      userName,
+      color: colorForPlayer(userId),
+      x: clamp(isFiniteNumber(x) ? x : 0, 0, maxX),
+      y: clamp(isFiniteNumber(y) ? y : 0, 0, maxY),
+      createdAt: Date.now()
+    }
+  }
+
   io.on('connection', (socket) => {
     console.log(`[server] подключение: ${socket.id}`)
     notifyStatus()
@@ -757,6 +784,25 @@ export function startVttServer(options: VttServerOptions): VttServer {
       onHostEvent({ type: 'chat:message', message })
     })
 
+    socket.on('pointer:ping', (data) => {
+      const session = socketSession(socket)
+      if (!session) return
+      const now = Date.now()
+      // Антифлуд: при удержании указки клиент шлёт маячок не чаще ~60 мс
+      if (socket.data.lastPointerAt && now - socket.data.lastPointerAt < 40) return
+      socket.data.lastPointerAt = now
+
+      const beacon = createBeacon(
+        session,
+        socket.id,
+        socket.data.playerName ?? 'Игрок',
+        data?.x,
+        data?.y
+      )
+      io.to(session.id).emit('pointer:show', beacon)
+      onHostEvent({ type: 'pointer:show', beacon })
+    })
+
     socket.on('extension:update', (data) => {
       const session = socketSession(socket)
       if (!session) return
@@ -783,7 +829,7 @@ export function startVttServer(options: VttServerOptions): VttServer {
       onHostEvent({ type: 'extension:update', extensionId, state: data.state })
     })
 
-    socket.on('drawing:add', (data) => {
+    socket.on('drawing:add', (data, ack) => {
       const session = socketSession(socket)
       if (!session) return
       if (!data || !Array.isArray(data.points)) return
@@ -805,6 +851,24 @@ export function startVttServer(options: VttServerOptions): VttServer {
       })
       io.to(session.id).emit('drawing:add', drawing)
       onHostEvent({ type: 'drawing:add', drawing })
+      ack?.(drawing)
+    })
+
+    socket.on('drawing:remove', (data) => {
+      const session = socketSession(socket)
+      if (!session || !data || typeof data.drawingId !== 'string') return
+      const drawing = session.drawings.find((item) => item.id === data.drawingId)
+      if (!drawing) return
+      // Игрок отменяет только свой рисунок; Мастер (через IPC) — любой
+      if (socket.data.role !== 'gm' && drawing.authorId !== socket.id) {
+        emitError(socket, 'Можно отменять только свои действия')
+        return
+      }
+      sessionManager.updateSilent((current) => {
+        current.drawings = current.drawings.filter((item) => item.id !== data.drawingId)
+      })
+      io.to(session.id).emit('drawing:remove', { drawingId: data.drawingId })
+      onHostEvent({ type: 'drawing:remove', drawingId: data.drawingId })
     })
 
     socket.on('note:add', (data) => {
@@ -882,7 +946,7 @@ export function startVttServer(options: VttServerOptions): VttServer {
       onHostEvent({ type: 'note:remove', noteId: data.noteId })
     })
 
-    socket.on('text:add', (data) => {
+    socket.on('text:add', (data, ack) => {
       const session = socketSession(socket)
       if (!session || !data) return
       const value = String(data.text ?? '').slice(0, 1000)
@@ -904,6 +968,7 @@ export function startVttServer(options: VttServerOptions): VttServer {
       })
       io.to(session.id).emit('text:add', text)
       onHostEvent({ type: 'text:add', text })
+      ack?.(text)
     })
 
     socket.on('text:update', (data) => {
@@ -1029,6 +1094,19 @@ export function startVttServer(options: VttServerOptions): VttServer {
       if (!session) return
       io.to(session.id).emit('drawing:add', drawing)
       onHostEvent({ type: 'drawing:add', drawing })
+    },
+    drawingRemoved(drawingId) {
+      const session = sessionManager.getActive()
+      if (!session) return
+      io.to(session.id).emit('drawing:remove', { drawingId })
+      onHostEvent({ type: 'drawing:remove', drawingId })
+    },
+    pointerShown(x, y) {
+      const session = sessionManager.getActive()
+      if (!session) return
+      const beacon = createBeacon(session, 'gm', 'Мастер', x, y)
+      io.to(session.id).emit('pointer:show', beacon)
+      onHostEvent({ type: 'pointer:show', beacon })
     },
     textAdded(text) {
       const session = sessionManager.getActive()

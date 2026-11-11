@@ -4,15 +4,19 @@ import {
   CursorIcon,
   DiceIcon,
   EditIcon,
+  EmojiIcon,
+  EmojiPicker,
   EraserIcon,
   EyeIcon,
   EyeOffIcon,
   FogIcon,
   GridIcon,
   HandIcon,
+  HistoryIcon,
   LinkIcon,
   LockIcon,
   PencilIcon,
+  PointerIcon,
   TextIcon,
   TokenIcon,
   TrashIcon,
@@ -37,6 +41,13 @@ export function HostToolbar() {
   const setDrawStyle = useHostStore((state) => state.setDrawStyle)
   const textSize = useHostStore((state) => state.textSize)
   const setTextSize = useHostStore((state) => state.setTextSize)
+  const emoji = useHostStore((state) => state.emoji)
+  const setEmoji = useHostStore((state) => state.setEmoji)
+  const emojiSize = useHostStore((state) => state.emojiSize)
+  const setEmojiSize = useHostStore((state) => state.setEmojiSize)
+  const undoStack = useHostStore((state) => state.undoStack)
+  const undoLast = useHostStore((state) => state.undoLast)
+  const setNotice = useHostStore((state) => state.setNotice)
   const fogTool = useHostStore((state) => state.fogTool)
   const setFogTool = useHostStore((state) => state.setFogTool)
   const fogBrushSize = useHostStore((state) => state.fogBrushSize)
@@ -53,6 +64,8 @@ export function HostToolbar() {
   const selectedToken = tokens.find((token) => token.id === selectedTokenId) ?? null
 
   const drawingEnabled = extensions['drawing'] ?? true
+  const pointerEnabled = extensions['pointer'] ?? true
+  const emojiEnabled = extensions['emoji'] ?? true
   const fogEnabled = extensions['fog'] ?? true
   const chatEnabled = extensions['chat'] ?? true
   const diceEnabled = extensions['dice'] ?? true
@@ -101,6 +114,22 @@ export function HostToolbar() {
             />
           </>
         )}
+        {pointerEnabled && (
+          <ToolbarButton
+            label="Указка — маячок для всех (клик по карте)"
+            icon={<PointerIcon size={18} />}
+            active={tool === 'pointer'}
+            onClick={() => setTool('pointer')}
+          />
+        )}
+        {emojiEnabled && (
+          <ToolbarButton
+            label="Эмодзи — вставить на карту"
+            icon={<EmojiIcon size={18} />}
+            active={tool === 'emoji'}
+            onClick={() => setTool('emoji')}
+          />
+        )}
         <ToolbarButton
           label="Текст — клик по карте"
           icon={<TextIcon size={18} />}
@@ -115,6 +144,15 @@ export function HostToolbar() {
             onClick={() => setTool('fog')}
           />
         )}
+        <ToolbarButton
+          label="Отменить последнее действие (Ctrl+Z)"
+          icon={<HistoryIcon size={18} />}
+          disabled={undoStack.length === 0}
+          onClick={() => {
+            const label = undoLast()
+            setNotice(label ? `Отменено: ${label}` : 'Нечего отменять')
+          }}
+        />
 
         <span className="mx-1 h-6 w-px bg-white/10" />
 
@@ -192,6 +230,40 @@ export function HostToolbar() {
             />
             <span className="w-6 text-right text-gray-300">{drawStyle.size}</span>
           </label>
+        </div>
+      )}
+
+      {pointerEnabled && tool === 'pointer' && (
+        <div className="pointer-events-auto mt-1.5 flex items-center gap-2 rounded-xl border border-white/10 bg-[#14161f]/85 px-3 py-2 text-xs text-gray-400 shadow-xl backdrop-blur-xl">
+          <PointerIcon size={16} />
+          Кликните или проведите по карте — маячок вашего цвета увидят все участники
+        </div>
+      )}
+
+      {emojiEnabled && tool === 'emoji' && (
+        <div className="pointer-events-auto mt-1.5 flex items-start gap-3 rounded-xl border border-white/10 bg-[#14161f]/85 p-2 shadow-xl backdrop-blur-xl">
+          <EmojiPicker onPick={setEmoji} selected={emoji} />
+          <div className="flex w-44 flex-col gap-2 pt-1 text-xs text-gray-400">
+            <div className="flex items-center gap-2">
+              <span>Выбрано:</span>
+              <span className="text-2xl leading-none">{emoji}</span>
+            </div>
+            <label className="flex flex-col gap-1">
+              Размер
+              <input
+                type="range"
+                min={16}
+                max={200}
+                value={emojiSize}
+                onChange={(event) => setEmojiSize(Number(event.target.value))}
+                className="w-full accent-indigo-500"
+              />
+              <span className="text-right text-gray-300">{emojiSize} px</span>
+            </label>
+            <span className="text-[11px] leading-relaxed text-gray-500">
+              Клик по карте — поставить эмодзи
+            </span>
+          </div>
         </div>
       )}
 

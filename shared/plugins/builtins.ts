@@ -1,4 +1,4 @@
-﻿import type { ExtensionCategory, ExtensionDefinition } from './types'
+import type { ExtensionCategory, ExtensionDefinition } from './types'
 
 /** Разделы каталога расширений (порядок отображения) */
 export const EXTENSION_CATEGORIES: ExtensionCategory[] = [
@@ -70,6 +70,22 @@ export const BUILT_IN_EXTENSIONS: ExtensionDefinition[] = [
     id: 'drawing',
     title: 'Рисование',
     description: 'Карандаш и ластик: цвет, толщина, общая доска',
+    scope: 'both',
+    defaultEnabled: true,
+    category: 'basic'
+  },
+  {
+    id: 'pointer',
+    title: 'Указка',
+    description: 'Маячок на карте в цвете участника: клик показывает точку всем за столом',
+    scope: 'both',
+    defaultEnabled: true,
+    category: 'basic'
+  },
+  {
+    id: 'emoji',
+    title: 'Эмодзи',
+    description: 'Палитра эмодзи для вставки на карту и в чат',
     scope: 'both',
     defaultEnabled: true,
     category: 'basic'
@@ -280,5 +296,3 @@ export function isExtensionPlayerWritable(extensionId: string): boolean {
     (definition) => definition.id === extensionId && definition.playerWritable === true
   )
 }
-
-

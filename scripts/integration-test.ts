@@ -4,13 +4,23 @@ import { io, type Socket } from 'socket.io-client'
 import type {
   ClientToServerEvents,
   CombatState,
+  Drawing,
   MapText,
   Note,
+  PointerBeacon,
   ServerToClientEvents,
   Session,
   Token
 } from '@vtt/shared'
-import { flDieSuccesses, layoutMaps, newId, pushFlRoll, rollFlPool, stepTurn } from '@vtt/shared/utils'
+import {
+  colorForPlayer,
+  flDieSuccesses,
+  layoutMaps,
+  newId,
+  pushFlRoll,
+  rollFlPool,
+  stepTurn
+} from '@vtt/shared/utils'
 import { BUILT_IN_EXTENSIONS, EXTENSION_CATEGORIES } from '@vtt/shared/plugins'
 import type { HostServerEvent } from '../desktop-host/src/shared/ipc'
 import { SessionManager } from '../desktop-host/src/main/session'
@@ -238,6 +248,41 @@ async function main(): Promise<void> {
   check(drawing.points.length === 4, 'рисунок синхронизирован')
   check(drawing.authorName === 'Тарвин', 'у рисунка есть автор')
 
+  // Указка: маячок уходит всем, цвет совпадает с точкой автора в чате
+  const pointerPromise = watch<PointerBeacon>(client, 'pointer:show')
+  client.emit('pointer:ping', { x: 120, y: 90 })
+  const beacon = await pointerPromise
+  check(
+    beacon.x === 120 && beacon.y === 90 && beacon.userId === client.id,
+    'маячок указки доставлен с координатами автора'
+  )
+  check(
+    beacon.color === colorForPlayer(client.id ?? ''),
+    'цвет маячка совпадает с цветом точки игрока в чате'
+  )
+  check(
+    hostEvents.some((event) => event.type === 'pointer:show'),
+    'хост получает событие маячка'
+  )
+
+  // Отмена рисунка: подтверждение добавления и удаление своего рисунка
+  const ackDrawing = await new Promise<Drawing>((resolve) => {
+    client.emit(
+      'drawing:add',
+      { tool: 'pencil', color: '#f472b6', size: 3, points: [5, 5, 25, 25] },
+      resolve
+    )
+  })
+  check(ackDrawing.id.length > 0, 'рисунок подтверждается клиенту (ack) для отмены')
+  const drawingRemovePromise = watch<{ drawingId: string }>(client, 'drawing:remove')
+  client.emit('drawing:remove', { drawingId: ackDrawing.id })
+  const removedDrawing = await drawingRemovePromise
+  check(
+    removedDrawing.drawingId === ackDrawing.id &&
+      !manager.getActive()?.drawings.some((item) => item.id === ackDrawing.id),
+    'рисунок удаляется по команде отмены'
+  )
+
   const extensionPromise = watch<{ extensionId: string; state: unknown }>(
     client,
     'extension:update'
@@ -354,7 +399,8 @@ async function main(): Promise<void> {
   )
   const herokidsCatalog = await fetch(`http://localhost:${PORT}/extensions/herokids/catalog.js`)
   check(
-    herokidsCatalog.status === 200 && (await herokidsCatalog.text()).includes('export const CATALOG'),
+    herokidsCatalog.status === 200 &&
+      (await herokidsCatalog.text()).includes('export const CATALOG'),
     'каталог иконок Hero Kids доступен'
   )
   const herokidsIcon = await fetch(
@@ -583,6 +629,16 @@ async function main(): Promise<void> {
     'текст на карте добавлен и разослан'
   )
 
+  const ackText = await new Promise<MapText>((resolve) => {
+    client.emit(
+      'text:add',
+      { x: 40, y: 40, text: 'Эмодзи 🎯', color: '#f8fafc', fontSize: 48 },
+      resolve
+    )
+  })
+  check(ackText.text === 'Эмодзи 🎯', 'эмодзи-текст подтверждается клиенту (ack) для отмены')
+  client.emit('text:remove', { textId: ackText.id })
+
   const textUpdatePromise = watch<MapText>(client, 'text:update')
   client.emit('text:update', { textId: mapText.id, x: 150, y: 160, text: 'Новая заметка' })
   const updatedText = await textUpdatePromise
@@ -763,10 +819,7 @@ async function main(): Promise<void> {
     { base: 0, skill: 0, gear: 0, d8: 1, d10: 1, d12: 1 },
     sequence([1, 1, 1])
   )
-  const flExtraMax = rollFlPool(
-    { base: 0, skill: 0, gear: 0, d8: 1, d10: 1, d12: 1 },
-    () => 0.99
-  )
+  const flExtraMax = rollFlPool({ base: 0, skill: 0, gear: 0, d8: 1, d10: 1, d12: 1 }, () => 0.99)
   const flThresholds =
     flDieSuccesses({ type: 'd8', value: 6 }) === 1 &&
     flDieSuccesses({ type: 'd8', value: 8 }) === 2 &&
@@ -784,10 +837,7 @@ async function main(): Promise<void> {
       flThresholds,
     'кубы FL: d8/d10/d12 дают 1–4 успеха и не дают бан за 1'
   )
-  const flNegative = rollFlPool(
-    { base: 0, skill: 1, gear: 0, modifier: -1 },
-    sequence([6, 6])
-  )
+  const flNegative = rollFlPool({ base: 0, skill: 1, gear: 0, modifier: -1 }, sequence([6, 6]))
   check(flNegative.successes === 0, 'кубы FL: минус-куб вычитает успех')
 
   const health = await fetch(`http://localhost:${PORT}/api/health`)

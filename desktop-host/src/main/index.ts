@@ -240,7 +240,10 @@ function registerIpc(): void {
       if (patch.updateMap) {
         const map = current.maps.find((item) => item.id === patch.updateMap!.mapId)
         if (map) {
-          if (typeof patch.updateMap.rotation === 'number' && Number.isFinite(patch.updateMap.rotation)) {
+          if (
+            typeof patch.updateMap.rotation === 'number' &&
+            Number.isFinite(patch.updateMap.rotation)
+          ) {
             map.rotation = Math.max(-360, Math.min(360, patch.updateMap.rotation))
           }
           if (typeof patch.updateMap.scale === 'number' && Number.isFinite(patch.updateMap.scale)) {
@@ -401,9 +404,9 @@ function registerIpc(): void {
     server?.fogUpdated(safeFog)
   })
 
-  ipcMain.handle(IPC.drawingAdd, async (_event, input: DrawingInput) => {
-    if (!sessionManager) return
-    if (!input || !Array.isArray(input.points) || input.points.length < 4) return
+  ipcMain.handle(IPC.drawingAdd, async (_event, input: DrawingInput): Promise<Drawing | null> => {
+    if (!sessionManager) return null
+    if (!input || !Array.isArray(input.points) || input.points.length < 4) return null
     const drawing: Drawing = {
       id: newId('drw'),
       tool: input.tool === 'eraser' ? 'eraser' : 'pencil',
@@ -418,12 +421,21 @@ function registerIpc(): void {
       current.drawings = [...current.drawings, drawing]
     })
     server?.drawingAdded(drawing)
+    return drawing
   })
 
-  ipcMain.handle(IPC.textAdd, async (_event, input: MapTextInput) => {
-    if (!sessionManager) return
+  ipcMain.handle(IPC.drawingRemove, async (_event, drawingId: string) => {
+    if (!sessionManager || typeof drawingId !== 'string') return
+    sessionManager.updateSilent((current) => {
+      current.drawings = current.drawings.filter((drawing) => drawing.id !== drawingId)
+    })
+    server?.drawingRemoved(drawingId)
+  })
+
+  ipcMain.handle(IPC.textAdd, async (_event, input: MapTextInput): Promise<MapText | null> => {
+    if (!sessionManager) return null
     const value = String(input?.text ?? '').slice(0, 1000)
-    if (!value.trim()) return
+    if (!value.trim()) return null
     const text: MapText = {
       id: newId('txt'),
       x: Number.isFinite(input.x) ? input.x : 0,
@@ -439,6 +451,7 @@ function registerIpc(): void {
       current.texts = [...current.texts, text]
     })
     server?.textAdded(text)
+    return text
   })
 
   ipcMain.handle(IPC.textUpdate, async (_event, patch: MapTextPatch) => {
@@ -578,6 +591,13 @@ function registerIpc(): void {
       current.chatLog = trimLog([...current.chatLog, message], MAX_CHAT_LOG)
     })
     server?.chatMessage(message)
+  })
+
+  ipcMain.handle(IPC.pointerPing, async (_event, data: { x?: number; y?: number }) => {
+    if (!sessionManager?.getActive()) return
+    const x = Number.isFinite(data?.x) ? Number(data.x) : 0
+    const y = Number.isFinite(data?.y) ? Number(data.y) : 0
+    server?.pointerShown(x, y)
   })
 
   ipcMain.handle(IPC.diceRoll, async (_event, dice: string[]) => {

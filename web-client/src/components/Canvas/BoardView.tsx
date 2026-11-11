@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react'
+import { useEffect } from 'react'
 import { BUILT_IN_EXTENSIONS, isExtensionVisible } from '@vtt/shared/plugins'
 import {
   Board,
@@ -14,7 +14,8 @@ import {
   PdfPanel,
   PuzzleIcon,
   RootMovesPanel,
-  RootRollPanel
+  RootRollPanel,
+  useUndoHotkeys
 } from '@vtt/shared/ui'
 import { useClientStore } from '../../store/useClientStore'
 import { hostUrl } from '../../socket'
@@ -56,6 +57,11 @@ export function BoardView() {
   const modulePanels = useClientStore((state) => state.modulePanels)
   const toggleModulePanel = useClientStore((state) => state.toggleModulePanel)
   const publishExtensionState = useClientStore((state) => state.publishExtensionState)
+  const beacons = useClientStore((state) => state.beacons)
+  const emoji = useClientStore((state) => state.emoji)
+  const emojiSize = useClientStore((state) => state.emojiSize)
+  const sendPointer = useClientStore((state) => state.sendPointer)
+  const undoLast = useClientStore((state) => state.undoLast)
 
   const chatEnabled = extensions['chat'] ?? true
   const diceEnabled = extensions['dice'] ?? true
@@ -104,6 +110,8 @@ export function BoardView() {
     return () => window.clearTimeout(timer)
   }, [notice, setNotice])
 
+  useUndoHotkeys(undoLast, (label) => setNotice(`Отменено: ${label}`))
+
   if (!session) return null
 
   return (
@@ -130,6 +138,10 @@ export function BoardView() {
         onFogChange={() => {
           // Туман войны меняет только Мастер
         }}
+        beacons={beacons}
+        onPointerPing={sendPointer}
+        emoji={emoji}
+        emojiSize={emojiSize}
         showTokenLabels={labelsEnabled}
         focusMap={focusRequest}
         onActiveMapChange={setActiveMap}
@@ -435,4 +447,3 @@ export function BoardView() {
     </div>
   )
 }
-

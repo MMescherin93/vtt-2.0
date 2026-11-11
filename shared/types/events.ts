@@ -18,6 +18,32 @@ export interface ExtensionUpdateData {
   state: unknown
 }
 
+/**
+ * Маячок указки: временная метка на карте, которую видят все участники.
+ * Цвет совпадает с точкой автора в чате (`colorForPlayer(userId)`).
+ */
+export interface PointerBeacon {
+  id: string
+  userId: string
+  userName: string
+  color: string
+  /** Координаты в пикселях мирового полотна */
+  x: number
+  y: number
+  createdAt: number
+}
+
+/** Координаты клика указкой (мировое полотно) */
+export interface PointerPingData {
+  x: number
+  y: number
+}
+
+/** Удаление рисунка (отмена действия автора или Мастера) */
+export interface DrawingRemoveData {
+  drawingId: string
+}
+
 /** Аргументы событий (ТЗ, «WebSocket события (API)») */
 
 export interface ClientJoinData {
@@ -74,6 +100,7 @@ export interface ServerToClientEvents {
   'token:remove': (data: { tokenId: string }) => void
   'fog:update': (fog: FogOfWarData) => void
   'drawing:add': (drawing: Drawing) => void
+  'drawing:remove': (data: DrawingRemoveData) => void
   'text:add': (text: MapText) => void
   'text:update': (text: MapText) => void
   'text:remove': (data: { textId: string }) => void
@@ -86,6 +113,8 @@ export interface ServerToClientEvents {
   'extension:update': (data: ExtensionUpdateData) => void
   /** Состояние боя изменилось (игрокам — без скрытых бойцов) */
   'combat:update': (data: { combat: CombatState | null }) => void
+  /** Маячок указки от любого участника */
+  'pointer:show': (beacon: PointerBeacon) => void
   /** Ошибка/отказ в операции (например, GM-only действие от игрока) */
   'error:message': (data: { message: string }) => void
 }
@@ -104,9 +133,11 @@ export interface ClientToServerEvents {
   'chat:send': (data: ChatSendData) => void
   'dice:roll': (data: DiceRollRequestData) => void
   /** Рисовать может любой участник (ТЗ, п.5) */
-  'drawing:add': (data: DrawingInput) => void
+  'drawing:add': (data: DrawingInput, ack?: (drawing: Drawing) => void) => void
+  /** Удалить свой рисунок (отмена действия) */
+  'drawing:remove': (data: DrawingRemoveData) => void
   /** Текстовые заметки: добавлять может любой, править — автор или Мастер */
-  'text:add': (data: MapTextInput) => void
+  'text:add': (data: MapTextInput, ack?: (text: MapText) => void) => void
   'text:update': (data: MapTextPatch) => void
   'text:remove': (data: { textId: string }) => void
   /** Заметки: общие и GM-заметки; игроки видят только shared */
@@ -115,6 +146,8 @@ export interface ClientToServerEvents {
   'note:remove': (data: { noteId: string }) => void
   /** Туман войны меняет только GM (проверка роли на сервере) */
   'fog:update': (fog: FogOfWarData) => void
+  /** Маячок указки (может ставить любой участник) */
+  'pointer:ping': (data: PointerPingData) => void
 }
 
 /** Данные сокета, назначаемые при подключении/входе в сессию */
@@ -124,4 +157,6 @@ export interface SocketData {
   /** GM — всегда хост через десктопное приложение (уточнение 7) */
   role?: 'gm' | 'player'
   color?: string
+  /** Время последнего маячка — простой антифлуд */
+  lastPointerAt?: number
 }

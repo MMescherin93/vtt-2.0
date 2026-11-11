@@ -8,6 +8,7 @@ import type {
   MapText,
   Note,
   PlayerInfo,
+  PointerBeacon,
   Session,
   Token,
   TokenPatch
@@ -56,6 +57,15 @@ export function useVttSocket(): void {
     const onTokenRemove = (data: { tokenId: string }): void => store.removeToken(data.tokenId)
     const onFog = (fog: FogOfWarData): void => store.setFog(fog)
     const onDrawing = (drawing: Drawing): void => store.addDrawing(drawing)
+    const onDrawingRemove = (data: { drawingId: string }): void => {
+      const session = useClientStore.getState().session
+      if (!session) return
+      useClientStore.getState().setSession({
+        ...session,
+        drawings: session.drawings.filter((item) => item.id !== data.drawingId)
+      })
+    }
+    const onPointer = (beacon: PointerBeacon): void => store.addBeacon(beacon)
     const onTextAdd = (text: MapText): void => store.addText(text)
     const onTextUpdate = (text: MapText): void => store.updateText(text)
     const onTextRemove = (data: { textId: string }): void => store.removeText(data.textId)
@@ -83,6 +93,8 @@ export function useVttSocket(): void {
     socket.on('token:remove', onTokenRemove)
     socket.on('fog:update', onFog)
     socket.on('drawing:add', onDrawing)
+    socket.on('drawing:remove', onDrawingRemove)
+    socket.on('pointer:show', onPointer)
     socket.on('text:add', onTextAdd)
     socket.on('text:update', onTextUpdate)
     socket.on('text:remove', onTextRemove)
@@ -109,6 +121,8 @@ export function useVttSocket(): void {
       socket.off('token:remove', onTokenRemove)
       socket.off('fog:update', onFog)
       socket.off('drawing:add', onDrawing)
+      socket.off('drawing:remove', onDrawingRemove)
+      socket.off('pointer:show', onPointer)
       socket.off('text:add', onTextAdd)
       socket.off('text:update', onTextUpdate)
       socket.off('text:remove', onTextRemove)

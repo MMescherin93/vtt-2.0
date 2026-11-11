@@ -31,6 +31,29 @@ export function CursorIcon(props: IconProps) {
   )
 }
 
+/** Указка: курсор с расходящимися волнами маячка */
+export function PointerIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 3l5.7 15 2-5.6 5.6-2L6 3z" />
+      <path d="M16.8 3.6c1.5.7 2.7 1.9 3.4 3.4" />
+      <path d="M19.2 2.2c1.2.6 2.2 1.6 2.8 2.8" opacity={0.55} />
+    </Icon>
+  )
+}
+
+/** Эмодзи-палитра */
+export function EmojiIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.5a4.5 4.5 0 007 0" />
+      <circle cx="9" cy="10" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="10" r="0.9" fill="currentColor" stroke="none" />
+    </Icon>
+  )
+}
+
 export function HandIcon(props: IconProps) {
   return (
     <Icon {...props}>

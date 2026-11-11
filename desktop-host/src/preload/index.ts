@@ -14,8 +14,10 @@ import type {
 import { IPC } from '../shared/ipc'
 import type {
   CombatState,
+  Drawing,
   DrawingInput,
   FogOfWarData,
+  MapText,
   MapTextInput,
   MapTextPatch,
   NoteInput,
@@ -60,8 +62,11 @@ const hostApi: HostApi = {
 
   updateFog: (fog: FogOfWarData) => ipcRenderer.invoke(IPC.fogUpdate, fog) as Promise<void>,
   addDrawing: (drawing: DrawingInput) =>
-    ipcRenderer.invoke(IPC.drawingAdd, drawing) as Promise<void>,
-  addText: (input: MapTextInput) => ipcRenderer.invoke(IPC.textAdd, input) as Promise<void>,
+    ipcRenderer.invoke(IPC.drawingAdd, drawing) as Promise<Drawing | null>,
+  removeDrawing: (drawingId: string) =>
+    ipcRenderer.invoke(IPC.drawingRemove, drawingId) as Promise<void>,
+  addText: (input: MapTextInput) =>
+    ipcRenderer.invoke(IPC.textAdd, input) as Promise<MapText | null>,
   updateText: (patch: MapTextPatch) => ipcRenderer.invoke(IPC.textUpdate, patch) as Promise<void>,
   removeText: (textId: string) => ipcRenderer.invoke(IPC.textRemove, textId) as Promise<void>,
   pickPdf: () => ipcRenderer.invoke(IPC.pdfPick) as Promise<PdfDocument | null>,
@@ -71,6 +76,8 @@ const hostApi: HostApi = {
   removeNote: (noteId: string) => ipcRenderer.invoke(IPC.noteRemove, noteId) as Promise<void>,
   sendChat: (text: string) => ipcRenderer.invoke(IPC.chatSend, text) as Promise<void>,
   rollDice: (dice: string[]) => ipcRenderer.invoke(IPC.diceRoll, dice) as Promise<void>,
+  sendPointer: (x: number, y: number) =>
+    ipcRenderer.invoke(IPC.pointerPing, { x, y }) as Promise<void>,
   setExtensionState: (extensionId: string, state: unknown) =>
     ipcRenderer.invoke(IPC.extensionUpdate, extensionId, state) as Promise<void>,
   setCombat: (combat: CombatState | null) =>

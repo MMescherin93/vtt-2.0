@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react'
+import { useEffect } from 'react'
 import { BUILT_IN_EXTENSIONS, isExtensionVisible } from '@vtt/shared/plugins'
 import {
   Board,
@@ -15,7 +15,8 @@ import {
   PdfPanel,
   PuzzleIcon,
   RootMovesPanel,
-  RootRollPanel
+  RootRollPanel,
+  useUndoHotkeys
 } from '@vtt/shared/ui'
 import { useAssetsBaseUrl } from '../lib/host'
 import { isVideoFile } from '../lib/videoToGif'
@@ -72,6 +73,11 @@ export function BoardView() {
   const setExtensionState = useHostStore((state) => state.setExtensionState)
   const modulePanels = useHostStore((state) => state.modulePanels)
   const toggleModulePanel = useHostStore((state) => state.toggleModulePanel)
+  const beacons = useHostStore((state) => state.beacons)
+  const emoji = useHostStore((state) => state.emoji)
+  const emojiSize = useHostStore((state) => state.emojiSize)
+  const sendPointer = useHostStore((state) => state.sendPointer)
+  const undoLast = useHostStore((state) => state.undoLast)
 
   const chatEnabled = extensions['chat'] ?? true
   const diceEnabled = extensions['dice'] ?? true
@@ -127,6 +133,8 @@ export function BoardView() {
     return () => window.clearTimeout(timer)
   }, [notice, setNotice])
 
+  useUndoHotkeys(undoLast, (label) => setNotice(`Отменено: ${label}`))
+
   if (!session) return null
 
   const hasMap = session.maps.length > 0
@@ -153,13 +161,15 @@ export function BoardView() {
         onUpdateText={updateText}
         onRemoveText={removeText}
         onFogChange={changeFog}
+        beacons={beacons}
+        onPointerPing={sendPointer}
+        emoji={emoji}
+        emojiSize={emojiSize}
         showTokenLabels={labelsEnabled}
         focusMap={focusRequest}
         onActiveMapChange={setActiveMap}
         onFilesDropped={(files, world) => {
-          const media = files.find(
-            (file) => file.type.startsWith('image/') || isVideoFile(file)
-          )
+          const media = files.find((file) => file.type.startsWith('image/') || isVideoFile(file))
           if (!media) {
             setError('Можно перетаскивать изображения (PNG, JPEG, WebP, GIF) и видео (MP4, WebM)')
             return
@@ -485,4 +495,3 @@ export function BoardView() {
     </div>
   )
 }
-

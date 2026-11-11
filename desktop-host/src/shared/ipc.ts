@@ -15,6 +15,7 @@ import type {
   NotePatch,
   PdfDocument,
   PlayerInfo,
+  PointerBeacon,
   Session,
   SessionSummary,
   Token,
@@ -40,6 +41,7 @@ export const IPC = {
   tokenRemove: 'token:remove',
   fogUpdate: 'fog:update',
   drawingAdd: 'drawing:add',
+  drawingRemove: 'drawing:remove',
   textAdd: 'text:add',
   textUpdate: 'text:update',
   textRemove: 'text:remove',
@@ -50,6 +52,7 @@ export const IPC = {
   noteRemove: 'note:remove',
   chatSend: 'chat:send',
   diceRoll: 'dice:roll',
+  pointerPing: 'pointer:ping',
   extensionUpdate: 'extension:update',
   combatUpdate: 'combat:update',
 
@@ -162,6 +165,7 @@ export type HostServerEvent =
   | { type: 'token:remove'; tokenId: string }
   | { type: 'fog:update'; fog: FogOfWarData }
   | { type: 'drawing:add'; drawing: Drawing }
+  | { type: 'drawing:remove'; drawingId: string }
   | { type: 'text:add'; text: MapText }
   | { type: 'text:update'; text: MapText }
   | { type: 'text:remove'; textId: string }
@@ -170,6 +174,7 @@ export type HostServerEvent =
   | { type: 'note:remove'; noteId: string }
   | { type: 'chat:message'; message: ChatMessage }
   | { type: 'dice:roll'; roll: DiceRoll }
+  | { type: 'pointer:show'; beacon: PointerBeacon }
   | { type: 'extension:update'; extensionId: string; state: unknown }
   | { type: 'combat:update'; combat: CombatState | null }
   | { type: 'session:closed'; reason: string }
@@ -199,8 +204,10 @@ export interface HostApi {
   setExtensionState(extensionId: string, state: unknown): Promise<void>
   /** Сохранить состояние боя и разослать игрокам */
   setCombat(combat: CombatState | null): Promise<void>
-  addDrawing(drawing: DrawingInput): Promise<void>
-  addText(text: MapTextInput): Promise<void>
+  addDrawing(drawing: DrawingInput): Promise<Drawing | null>
+  /** Удалить рисунок (отмена действия) */
+  removeDrawing(drawingId: string): Promise<void>
+  addText(text: MapTextInput): Promise<MapText | null>
   updateText(patch: MapTextPatch): Promise<void>
   removeText(textId: string): Promise<void>
   pickPdf(): Promise<PdfDocument | null>
@@ -210,6 +217,8 @@ export interface HostApi {
   removeNote(noteId: string): Promise<void>
   sendChat(text: string): Promise<void>
   rollDice(dice: string[]): Promise<void>
+  /** Показать маячок указки всем участникам (цвет Мастера — как в чате) */
+  sendPointer(x: number, y: number): Promise<void>
 
   getInvite(): Promise<InviteInfo>
   setTunnelUrl(url: string | null): Promise<InviteInfo>
