@@ -23,6 +23,12 @@ const $ = (id) => document.getElementById(id)
 const TOGGLE_KINDS = new Set(['checkbox', 'circle', 'diamond'])
 const isToggle = (field) => TOGGLE_KINDS.has(field.kind)
 
+/** Силуэт деления характеристики — как напечатанные «косточки» на бланке. */
+const PIP_SVG =
+  '<svg class="pipShape" viewBox="0 0 26 32" aria-hidden="true" focusable="false">' +
+  '<path d="M13 1.6C5.8 1.6 1.8 6.6 1.8 13.8c0 5.2 3 9.2 6.8 10.5v2.7c0 2.2 1.2 3.6 3.1 3.6h2.6c1.9 0 3.1-1.4 3.1-3.6v-2.7c3.8-1.3 6.8-5.3 6.8-10.5 0-7.2-4-12.2-11.2-12.2Z"/>' +
+  '</svg>'
+
 function withTimeout(promise, ms, fallback) {
   const safe = Promise.resolve(promise).then(
     (value) => value,
@@ -223,6 +229,7 @@ function buildTrack(field) {
     pip.type = 'button'
     pip.className = 'pip'
     pip.dataset.value = String(index)
+    pip.innerHTML = PIP_SVG
     pip.setAttribute('aria-label', `${field.name}: ${index}`)
     pip.addEventListener('click', (event) => {
       event.preventDefault()
