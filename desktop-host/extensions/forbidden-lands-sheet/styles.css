@@ -301,6 +301,30 @@ body {
   content: '';
 }
 
+/* Ромбы состояний — ложатся на напечатанные ромбы бланка */
+.field.check.diamond {
+  border: 2px solid rgba(21, 18, 15, 0.62);
+  border-radius: 0;
+  background: transparent;
+  transform: rotate(45deg) scale(0.7071);
+  transform-origin: center;
+}
+
+.field.check.diamond:hover {
+  background: rgba(179, 58, 43, 0.18);
+  border-color: #b33a2b;
+}
+
+.field.check.diamond:checked {
+  background: #b33a2b;
+  border-color: #7c2118;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+.field.check.diamond:checked::after {
+  content: '';
+}
+
 /* ---------- трекеры (черепа/точки) ---------- */
 
 .field.track {

@@ -19,6 +19,10 @@ const MAX_LINE = 240
 
 const $ = (id) => document.getElementById(id)
 
+/** Виды полей-переключателей: обычный чекбокс, круг и ромб. */
+const TOGGLE_KINDS = new Set(['checkbox', 'circle', 'diamond'])
+const isToggle = (field) => TOGGLE_KINDS.has(field.kind)
+
 function withTimeout(promise, ms, fallback) {
   const safe = Promise.resolve(promise).then(
     (value) => value,
@@ -45,12 +49,11 @@ function makeId() {
 const blankFields = () => {
   const fields = {}
   for (const field of FIELDS) {
-    fields[field.name] =
-      field.kind === 'checkbox' || field.kind === 'circle'
-        ? false
-        : field.kind === 'track'
-          ? '0'
-          : ''
+    fields[field.name] = isToggle(field)
+      ? false
+      : field.kind === 'track'
+        ? '0'
+        : ''
   }
   return fields
 }
@@ -63,7 +66,7 @@ const newCharacter = (fields) => ({
 let state = { currentId: null, chars: [] }
 
 function normalizeValue(field, value) {
-  if (field.kind === 'checkbox' || field.kind === 'circle') return Boolean(value)
+  if (isToggle(field)) return Boolean(value)
   if (field.kind === 'track') {
     const number = Number(value)
     return String(Number.isFinite(number) ? Math.max(0, Math.min(field.max, number)) : 0)
@@ -244,10 +247,11 @@ function setTrackValue(root, value, max) {
 function buildFields() {
   for (const field of FIELDS) {
     let element
-    if (field.kind === 'checkbox' || field.kind === 'circle') {
+    if (isToggle(field)) {
       element = document.createElement('input')
       element.type = 'checkbox'
-      element.className = `field check${field.kind === 'circle' ? ' circle' : ''}`
+      element.className = 'field check'
+      if (field.kind !== 'checkbox') element.classList.add(field.kind)
       element.checked = false
       element.defaultChecked = false
       element.autocomplete = 'off'
@@ -289,12 +293,12 @@ function buildFields() {
       const container = document.querySelector(`[data-fields="${field.page}"]`)
       container?.appendChild(element)
     } else {
-      const pad = field.kind === 'checkbox' || field.kind === 'circle' ? 2 : 0
+      const pad = isToggle(field) && field.kind !== 'diamond' ? 2 : 0
       element.style.left = `${field.x - pad}px`
       element.style.top = `${field.y - pad}px`
       element.style.width = `${field.w + pad * 2}px`
       element.style.height = `${field.h + pad * 2}px`
-      if (field.kind !== 'checkbox' && field.kind !== 'circle') {
+      if (!isToggle(field)) {
         element.style.fontSize = `${field.kind === 'area' ? 14 : Math.max(12, Math.min(18, field.h * 0.62))}px`
       }
       const container = document.querySelector(`[data-fields="${field.page}"]`)
@@ -312,7 +316,7 @@ function readForm() {
   const fields = {}
   for (const field of FIELDS) {
     const element = elements.get(field.name)
-    if (field.kind === 'checkbox' || field.kind === 'circle') fields[field.name] = element.checked
+    if (isToggle(field)) fields[field.name] = element.checked
     else if (field.kind === 'track') fields[field.name] = element.dataset.value || '0'
     else fields[field.name] = element.value
   }
@@ -323,7 +327,7 @@ function applyForm(fields) {
   for (const field of FIELDS) {
     const element = elements.get(field.name)
     const value = fields ? fields[field.name] : undefined
-    if (field.kind === 'checkbox' || field.kind === 'circle') {
+    if (isToggle(field)) {
       element.checked = Boolean(value)
     } else if (field.kind === 'track') {
       setTrackValue(element, value, field.max)
