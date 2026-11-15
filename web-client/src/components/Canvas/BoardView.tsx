@@ -15,6 +15,7 @@ import {
   PuzzleIcon,
   RootMovesPanel,
   RootRollPanel,
+  useToolHotkeys,
   useUndoHotkeys
 } from '@vtt/shared/ui'
 import { useClientStore } from '../../store/useClientStore'
@@ -28,6 +29,7 @@ export function BoardView() {
   const players = useClientStore((state) => state.players)
   const status = useClientStore((state) => state.status)
   const tool = useClientStore((state) => state.tool)
+  const setTool = useClientStore((state) => state.setTool)
   const drawStyle = useClientStore((state) => state.drawStyle)
   const textSize = useClientStore((state) => state.textSize)
   const selectedTokenId = useClientStore((state) => state.selectedTokenId)
@@ -65,6 +67,9 @@ export function BoardView() {
 
   const chatEnabled = extensions['chat'] ?? true
   const diceEnabled = extensions['dice'] ?? true
+  const drawingEnabled = extensions['drawing'] ?? true
+  const pointerEnabled = extensions['pointer'] ?? true
+  const emojiEnabled = extensions['emoji'] ?? true
   const labelsEnabled =
     (extensions['token-labels'] ?? true) && (session?.settings.showTokenNames ?? true)
   const troikaEnabled = extensions['troika-initiative'] ?? false
@@ -111,6 +116,20 @@ export function BoardView() {
   }, [notice, setNotice])
 
   useUndoHotkeys(undoLast, (label) => setNotice(`Отменено: ${label}`))
+
+  useToolHotkeys({
+    onSelect: setTool,
+    available: {
+      select: true,
+      pan: true,
+      draw: drawingEnabled,
+      erase: drawingEnabled,
+      pointer: pointerEnabled,
+      emoji: emojiEnabled,
+      text: true,
+      fog: false
+    }
+  })
 
   if (!session) return null
 

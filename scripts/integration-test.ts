@@ -27,6 +27,7 @@ import { SessionManager } from '../desktop-host/src/main/session'
 import { startVttServer } from '../desktop-host/src/main/server'
 import { normalizeSession, SessionStorage } from '../desktop-host/src/main/storage'
 import { mergeWithBaseline } from '../shared/ui/extensionState'
+import { toolForHotkeyCode } from '../shared/ui/toolHotkeys'
 import { FIELDS as AZAG_FIELDS } from '../desktop-host/extensions/azag-sheet/fields.generated.js'
 
 const PORT = Number(process.env.VTT_TEST_PORT ?? 3999)
@@ -152,6 +153,18 @@ async function main(): Promise<void> {
     EXTENSION_CATEGORIES.some((category) => category.id === 'troika') &&
       BUILT_IN_EXTENSIONS.every((definition) => categories.has(definition.category ?? 'basic')),
     'все расширения разложены по разделам каталога'
+  )
+  check(
+    toolForHotkeyCode('KeyV') === 'select' &&
+      toolForHotkeyCode('KeyH') === 'pan' &&
+      toolForHotkeyCode('KeyP') === 'draw' &&
+      toolForHotkeyCode('KeyE') === 'erase' &&
+      toolForHotkeyCode('KeyQ') === 'pointer' &&
+      toolForHotkeyCode('KeyS') === 'emoji' &&
+      toolForHotkeyCode('KeyT') === 'text' &&
+      toolForHotkeyCode('KeyF') === 'fog' &&
+      toolForHotkeyCode('KeyZ') === null,
+    'хоткеи инструментов сопоставлены по физическим клавишам'
   )
   check(
     AZAG_FIELDS.length === 61 &&

@@ -116,7 +116,7 @@ export function HostToolbar() {
         )}
         {pointerEnabled && (
           <ToolbarButton
-            label="Указка — маячок для всех (клик по карте)"
+            label="Указка (Q) — маячок для всех"
             icon={<PointerIcon size={18} />}
             active={tool === 'pointer'}
             onClick={() => setTool('pointer')}
@@ -124,14 +124,14 @@ export function HostToolbar() {
         )}
         {emojiEnabled && (
           <ToolbarButton
-            label="Эмодзи — вставить на карту"
+            label="Эмодзи (S) — вставить на карту"
             icon={<EmojiIcon size={18} />}
             active={tool === 'emoji'}
             onClick={() => setTool('emoji')}
           />
         )}
         <ToolbarButton
-          label="Текст — клик по карте"
+          label="Текст (T) — клик по карте"
           icon={<TextIcon size={18} />}
           active={tool === 'text'}
           onClick={() => setTool('text')}

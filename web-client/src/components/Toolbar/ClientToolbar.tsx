@@ -46,13 +46,13 @@ export function ClientToolbar() {
     <div className="pointer-events-none fixed left-1/2 top-3 z-40 flex -translate-x-1/2 flex-col items-center">
       <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-white/10 bg-[#14161f]/85 p-1.5 shadow-2xl shadow-black/50 backdrop-blur-xl">
         <ToolbarButton
-          label="Выбор / перетаскивание"
+          label="Выбор (V)"
           icon={<CursorIcon size={18} />}
           active={tool === 'select'}
           onClick={() => setTool('select')}
         />
         <ToolbarButton
-          label="Перемещение карты (пробел)"
+          label="Перемещение карты (H / пробел)"
           icon={<HandIcon size={18} />}
           active={tool === 'pan'}
           onClick={() => setTool('pan')}
@@ -60,13 +60,13 @@ export function ClientToolbar() {
         {drawingEnabled && (
           <>
             <ToolbarButton
-              label="Рисование"
+              label="Рисование (P)"
               icon={<PencilIcon size={18} />}
               active={tool === 'draw'}
               onClick={() => setTool('draw')}
             />
             <ToolbarButton
-              label="Ластик"
+              label="Ластик (E)"
               icon={<EraserIcon size={18} />}
               active={tool === 'erase'}
               onClick={() => setTool('erase')}
@@ -75,7 +75,7 @@ export function ClientToolbar() {
         )}
         {pointerEnabled && (
           <ToolbarButton
-            label="Указка — маячок для всех (клик по карте)"
+            label="Указка (Q) — маячок для всех"
             icon={<PointerIcon size={18} />}
             active={tool === 'pointer'}
             onClick={() => setTool('pointer')}
@@ -83,14 +83,14 @@ export function ClientToolbar() {
         )}
         {emojiEnabled && (
           <ToolbarButton
-            label="Эмодзи — вставить на карту"
+            label="Эмодзи (S) — вставить на карту"
             icon={<EmojiIcon size={18} />}
             active={tool === 'emoji'}
             onClick={() => setTool('emoji')}
           />
         )}
         <ToolbarButton
-          label="Текст — клик по карте"
+          label="Текст (T) — клик по карте"
           icon={<TextIcon size={18} />}
           active={tool === 'text'}
           onClick={() => setTool('text')}
