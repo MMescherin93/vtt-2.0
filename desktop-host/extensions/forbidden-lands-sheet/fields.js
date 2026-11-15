@@ -1338,15 +1338,6 @@ export const FIELDS = [
   },
   {
     "page": 0,
-    "name": "Травмы",
-    "kind": "area",
-    "x": 70,
-    "y": 690,
-    "w": 240,
-    "h": 235
-  },
-  {
-    "page": 0,
     "name": "Опыт 1",
     "kind": "circle",
     "x": 1113,
