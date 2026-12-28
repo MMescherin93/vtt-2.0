@@ -138,12 +138,12 @@ export function InvitePanel() {
                   onClick={() => void startTunnel()}
                   className="w-full rounded-lg bg-indigo-600 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-40"
                 >
-                  {busy ? 'Запускаю cloudflared…' : 'Запустить туннель cloudflared'}
+                  {busy ? 'Запускаю туннель…' : 'Запустить туннель'}
                 </button>
               ) : (
                 <p className="text-[11px] leading-relaxed text-gray-500">
-                  cloudflared не найден. Вставьте адрес своего туннеля (ngrok, cloudflared или
-                  другой) — ссылка будет сформирована с его учётом.
+                  Не найдены cloudflared и SSH-клиент (localhost.run). Вставьте адрес своего туннеля
+                  (ngrok, cloudflared или другой) — ссылка будет сформирована с его учётом.
                 </p>
               )}
 
