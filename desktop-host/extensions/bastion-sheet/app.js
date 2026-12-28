@@ -2,6 +2,7 @@ const EXT_ID = 'bastion-sheet'
 const STORAGE_KEY = 'bastion-sheet-v1'
 const MAX_CHARS = 30
 const MAX_TEXT = 120
+const MAX_FEATURES = 4000
 const MAX_SCAR = 180
 const MAX_INVENTORY_TEXT = 160
 const MAX_NUMBER = 99
@@ -14,7 +15,7 @@ const ABILITIES = [
   { id: 'charisma', label: 'Харизма', hint: 'Обаяние и уверенность в себе.' }
 ]
 
-const TEXT_FIELDS = ['name', 'career', 'money', 'debt']
+const TEXT_FIELDS = ['name', 'career', 'money', 'debt', 'features']
 const NUMERIC_FIELDS = new Set(['hp', 'strength', 'dexterity', 'charisma', 'armor'])
 
 const $ = (id) => document.getElementById(id)
@@ -58,6 +59,7 @@ function blankFields() {
     career: '',
     money: '',
     debt: '',
+    features: '',
     hp: '',
     strength: '',
     dexterity: '',
@@ -76,7 +78,9 @@ function normalizeFields(raw) {
   const fields = blankFields()
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fields
 
-  for (const key of TEXT_FIELDS) fields[key] = asText(raw[key], MAX_TEXT)
+  for (const key of TEXT_FIELDS) {
+    fields[key] = asText(raw[key], key === 'features' ? MAX_FEATURES : MAX_TEXT)
+  }
   for (const key of NUMERIC_FIELDS) fields[key] = normalizeNumber(raw[key])
 
   if (Array.isArray(raw.scars)) {
@@ -405,7 +409,7 @@ function onFieldInput(input) {
     state[key] = value
     updateRollButtons()
   } else {
-    const value = input.value.slice(0, MAX_TEXT)
+    const value = input.value.slice(0, key === 'features' ? MAX_FEATURES : MAX_TEXT)
     if (input.value !== value) input.value = value
     state[key] = value
     if (key === 'name') renderCharSelect()
@@ -549,7 +553,7 @@ function bindEvents() {
   if (sheetWrap) {
     sheetWrap.addEventListener('input', (event) => {
       const target = event.target
-      if (!(target instanceof HTMLInputElement)) return
+      if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLTextAreaElement)) return
       if (target.dataset.field) onFieldInput(target)
       else if (target.dataset.scar !== undefined) onScarInput(target)
       else if (target.dataset.invText !== undefined) onInventoryTextInput(target)

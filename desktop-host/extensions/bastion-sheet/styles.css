@@ -202,7 +202,7 @@ select:focus-visible {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px;
+  padding: 8px 12px;
   overflow: auto;
   background:
     radial-gradient(circle at 91% -5%, rgba(240, 170, 66, 0.13), transparent 32%),
@@ -230,7 +230,7 @@ select:focus-visible {
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 14px 16px 10px;
+  padding: 10px 16px 8px;
   border: 1px solid #c9b68e;
   border-radius: 12px;
   background:
@@ -396,13 +396,14 @@ select:focus-visible {
 .sheet-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-  gap: 12px;
+  column-gap: 12px;
+  row-gap: 10px;
   align-items: start;
 }
 
 .left-col {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -849,8 +850,51 @@ select:focus-visible {
   display: block;
 }
 
+/* Особенности */
+
+.features {
+  grid-column: 1 / -1;
+  padding: 8px 11px;
+}
+
+.features textarea {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 7px 9px;
+  resize: vertical;
+  color: #242d2b;
+  border: 1px solid #c3b28f;
+  border-radius: 5px;
+  background: rgba(255, 252, 243, 0.46);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.features textarea::placeholder {
+  color: #9a8e78;
+  font-style: italic;
+}
+
+.features textarea:hover {
+  border-color: #a89673;
+}
+
+.features textarea:focus {
+  border-color: var(--copper);
+  outline: none;
+  background: #fffdf7;
+  box-shadow: 0 0 0 3px rgba(181, 102, 36, 0.14);
+}
+
 .sheet-foot {
-  margin-top: 9px;
+  margin-top: 6px;
   color: #928264;
   font-size: 8px;
   letter-spacing: 0.08em;

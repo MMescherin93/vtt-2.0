@@ -441,6 +441,8 @@ async function main(): Promise<void> {
     bastionPage.status === 200 &&
       bastionHtml.includes('data-field="strength"') &&
       bastionHtml.includes('data-check="strength"') &&
+      bastionHtml.includes('data-field="features"') &&
+      bastionHtml.includes('maxlength="4000"') &&
       bastionHtml.includes('app.js'),
     'страница листа «Бастион. Земли электричества» доступна'
   )
@@ -452,6 +454,7 @@ async function main(): Promise<void> {
       bastionSource.includes("type: 'setMetadata'") &&
       bastionSource.includes("type: 'chat'") &&
       bastionSource.includes('rollD20') &&
+      bastionSource.includes('MAX_FEATURES = 4000') &&
       !bastionSource.includes('cdn.jsdelivr.net'),
     'лист «Бастион. Земли электричества» умеет сохраняться, бросать d20 и писать в чат'
   )
