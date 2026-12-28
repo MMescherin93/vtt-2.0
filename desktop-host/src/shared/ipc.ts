@@ -79,11 +79,13 @@ export interface ServerStatus {
 }
 
 export interface TunnelStatus {
-  /** Есть ли в системе cloudflared */
+  /** Есть ли в системе cloudflared или SSH-клиент для туннеля */
   available: boolean
   running: boolean
   url: string | null
   error: string | null
+  /** Активный провайдер (для подсказки о странице предупреждения tunnl.gg) */
+  provider?: 'cloudflared' | 'localhost.run' | 'tunnl.gg' | null
 }
 
 /** Данные ссылки-приглашения (ТЗ, п.1: «Генерация уникальной ссылки-приглашения») */

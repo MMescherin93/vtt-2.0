@@ -9,12 +9,13 @@ const CLOUDFLARED_EDGE_ERROR = /edge discovery: error looking up Cloudflare edge
 const SSH_ERROR_PATTERN =
   /permission denied|host key verification failed|connection refused|connection timed out|operation timed out|no route to host|could not resolve hostname|connection closed|connection reset/i
 const START_TIMEOUT_MS = 30000
-const DNS_VERIFY_TIMEOUT_MS = 12000
+const DNS_VERIFY_TIMEOUT_MS = 15000
 const DNS_POLL_INTERVAL_MS = 1000
+const HEALTH_TIMEOUT_MS = 5000
 const PROBE_TIMEOUT_MS = 4000
 
 export type TunnelProtocol = 'quic' | 'http2' | 'auto'
-export type TunnelProvider = 'cloudflared' | 'localhost.run'
+export type TunnelProvider = 'cloudflared' | 'localhost.run' | 'tunnl.gg'
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -47,18 +48,21 @@ export function resolveTunnelProtocol(): TunnelProtocol {
 /**
  * Порядок провайдеров туннеля.
  *
- * По умолчанию сначала пробуется SSH-туннель localhost.run: он не зависит от
+ * По умолчанию сначала пробуется SSH-туннель tunnl.gg: он не зависит от
  * cloudflared и работает, даже когда quick-туннели Cloudflare не публикуют
- * адрес в DNS. Если OpenSSH/сервис недоступны, используется cloudflared.
- * Явный выбор: VTT_TUNNEL_PROVIDER=cloudflared | localhost.run | auto.
+ * адрес в DNS. Если SSH или сервис недоступны, используется cloudflared.
+ * localhost.run оставлен для явного выбора (его бесплатный тариф сильно
+ * ограничивает скорость и не успевает загрузить JS-бандл клиента).
+ * Явный выбор: VTT_TUNNEL_PROVIDER=tunnl.gg | localhost.run | cloudflared | auto.
  */
 export function resolveTunnelProviders(): TunnelProvider[] {
   const raw = process.env['VTT_TUNNEL_PROVIDER']?.trim().toLowerCase()
   if (raw === 'cloudflared' || raw === 'cloudflare') return ['cloudflared']
+  if (raw === 'tunnl.gg' || raw === 'tunnl' || raw === 'tunnlgg') return ['tunnl.gg']
   if (raw === 'localhost.run' || raw === 'localhostrun' || raw === 'ssh' || raw === 'lhr') {
     return ['localhost.run']
   }
-  return ['localhost.run', 'cloudflared']
+  return ['tunnl.gg', 'cloudflared']
 }
 
 function probeCommand(command: string, args: string[]): Promise<boolean> {
@@ -121,11 +125,35 @@ async function hostnameResolves(hostname: string): Promise<boolean> {
 }
 
 /**
+ * Проверяет, что публичный адрес действительно доходит до этого сервера:
+ * запрашивает /api/health через туннель. Заголовки пропускают страницу
+ * предупреждения бесплатного tunnl.gg/serveo (нужны только браузерам).
+ */
+async function tunnelHttpOk(baseUrl: string): Promise<boolean> {
+  try {
+    const healthUrl = new URL('/api/health', baseUrl)
+    const response = await fetch(healthUrl, {
+      headers: {
+        accept: 'application/json',
+        'tunnl-skip-browser-warning': '1',
+        'serveo-skip-browser-warning': 'true'
+      },
+      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS)
+    })
+    if (!response.ok) return false
+    const payload = (await response.json()) as { ok?: unknown }
+    return payload.ok === true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Туннель для удалённых игроков (уточнение 1: «используется туннель,
  * например cloudflared или ngrok; ссылка формируется с учётом адреса туннеля»).
  *
- * По умолчанию поднимается SSH-туннель localhost.run (OpenSSH в PATH) как
- * наиболее устойчивый к блокировкам; резервный вариант — quick-туннель
+ * По умолчанию поднимается SSH-туннель tunnl.gg (OpenSSH в PATH) как наиболее
+ * устойчивый к блокировкам и быстрый; резервный вариант — quick-туннель
  * cloudflared с транспортом HTTP/2. Если утилита недоступна или не смогла
  * зарегистрироваться/опубликовать адрес, Мастер может вставить адрес своего
  * туннеля вручную — ссылка будет сформирована с его учётом.
@@ -136,6 +164,8 @@ export class TunnelManager {
   private error: string | null = null
   private available: boolean | null = null
   private providerAvailability: Partial<Record<TunnelProvider, boolean>> = {}
+  /** Провайдер, который сейчас даёт рабочий туннель */
+  private activeProvider: TunnelProvider | null = null
   /** Провайдер подтвердил регистрацию (не только напечатал адрес) */
   private registered = false
   private startPromise: Promise<TunnelStatus> | null = null
@@ -156,7 +186,8 @@ export class TunnelManager {
       available: this.available === true,
       running: this.child !== null && this.registered && this.url !== null,
       url: this.url,
-      error: this.error
+      error: this.error,
+      provider: this.activeProvider
     }
   }
 
@@ -202,6 +233,7 @@ export class TunnelManager {
     this.registered = false
     this.recentLines = []
     this.importantError = null
+    this.activeProvider = null
 
     const providers = resolveTunnelProviders()
     let lastError: string | null = null
@@ -213,7 +245,7 @@ export class TunnelManager {
         lastError =
           provider === 'cloudflared'
             ? 'cloudflared не найден в системе'
-            : 'SSH-клиент не найден в системе (нужен для туннеля localhost.run)'
+            : 'SSH-клиент не найден в системе (нужен для SSH-туннеля)'
         continue
       }
 
@@ -239,6 +271,7 @@ export class TunnelManager {
     this.registered = false
     this.recentLines = []
     this.importantError = null
+    this.activeProvider = null
 
     const target = `http://127.0.0.1:${this.port}`
     let child: ChildProcess
@@ -252,34 +285,31 @@ export class TunnelManager {
         { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }
       )
     } else {
-      console.log(`[tunnel] запуск SSH-туннеля localhost.run: цель ${target}`)
-      child = spawn(
-        'ssh',
-        [
-          '-T',
-          '-o',
-          'StrictHostKeyChecking=accept-new',
-          '-o',
-          `UserKnownHostsFile=${devNull}`,
-          '-o',
-          'BatchMode=yes',
-          '-o',
-          'ExitOnForwardFailure=yes',
-          '-o',
-          'ConnectTimeout=10',
-          '-o',
-          'ServerAliveInterval=20',
-          '-o',
-          'ServerAliveCountMax=3',
-          '-R',
-          `80:localhost:${this.port}`,
-          'nokey@localhost.run',
-          '--',
-          '--output',
-          'json'
-        ],
-        { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }
-      )
+      console.log(`[tunnel] запуск SSH-туннеля ${provider}: цель ${target}`)
+      const sshArgs = [
+        '-n',
+        '-T',
+        '-o',
+        'StrictHostKeyChecking=accept-new',
+        '-o',
+        `UserKnownHostsFile=${devNull}`,
+        '-o',
+        'BatchMode=yes',
+        '-o',
+        'ExitOnForwardFailure=yes',
+        '-o',
+        'ConnectTimeout=10',
+        '-o',
+        'ServerAliveInterval=20',
+        '-o',
+        'ServerAliveCountMax=3',
+        '-R',
+        `80:localhost:${this.port}`,
+        ...(provider === 'tunnl.gg'
+          ? ['proxy.tunnl.gg', 'output=json']
+          : ['nokey@localhost.run', '--', '--output', 'json'])
+      ]
+      child = spawn('ssh', sshArgs, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
     }
     this.child = child
 
@@ -297,19 +327,24 @@ export class TunnelManager {
           else resolve()
         }
 
-        const waitForHostname = async (targetUrl: string): Promise<boolean> => {
+        const waitForReady = async (targetUrl: string): Promise<'ok' | 'dns' | 'http'> => {
           let hostname: string
           try {
             hostname = new URL(targetUrl).hostname
           } catch {
-            return false
+            return 'dns'
           }
           const deadline = Date.now() + DNS_VERIFY_TIMEOUT_MS
+          let sawDns = false
           while (!settled && this.child === child && Date.now() < deadline) {
-            if (await hostnameResolves(hostname)) return true
+            const dns = sawDns || (await hostnameResolves(hostname))
+            if (dns) {
+              sawDns = true
+              if (await tunnelHttpOk(targetUrl)) return 'ok'
+            }
             await sleep(DNS_POLL_INTERVAL_MS)
           }
-          return false
+          return sawDns ? 'http' : 'dns'
         }
 
         const ready = (): void => {
@@ -319,14 +354,19 @@ export class TunnelManager {
 
           const candidateUrl = this.url
           verifyingUrl = candidateUrl
-          void waitForHostname(candidateUrl).then((resolved) => {
+          void waitForReady(candidateUrl).then((result) => {
             if (this.child !== child || settled || this.url !== candidateUrl) return
-            if (!resolved) {
+            if (result === 'dns') {
               finish(
                 new Error(`Адрес туннеля не опубликован в DNS: ${new URL(candidateUrl).hostname}`)
               )
               return
             }
+            if (result === 'http') {
+              finish(new Error(`Туннель не доходит до сервера VTT: ${candidateUrl}/api/health`))
+              return
+            }
+            this.activeProvider = provider
             this.error = null
             console.log(`[tunnel] туннель готов: ${candidateUrl}`)
             this.onUpdate()
@@ -339,7 +379,7 @@ export class TunnelManager {
           const text = rawLine.trim()
           if (!text) return
 
-          if (provider === 'localhost.run') {
+          if (provider === 'localhost.run' || provider === 'tunnl.gg') {
             if (stream === 'stdout') {
               let event: unknown
               try {
@@ -350,10 +390,19 @@ export class TunnelManager {
               if (!event || typeof event !== 'object') return
               const record = event as {
                 type?: unknown
+                event?: unknown
+                url?: unknown
                 data?: { address?: unknown }
               }
-              if (record.type !== 'run.localhost.tunnel.registered') return
-              const address = record.data?.address
+              let address: unknown
+              if (provider === 'localhost.run') {
+                if (record.type !== 'run.localhost.tunnel.registered') return
+                address = record.data?.address
+              } else if (record.event === 'tunnel') {
+                address = record.url
+              } else {
+                return
+              }
               if (typeof address !== 'string' || !address) return
               try {
                 const parsed = new URL(
@@ -361,7 +410,8 @@ export class TunnelManager {
                 )
                 if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return
                 const normalized = parsed.toString().replace(/\/+$/, '')
-                if (this.url !== normalized) {
+                const changed = this.url !== normalized
+                if (changed) {
                   this.url = normalized
                   console.log(`[tunnel] получен адрес: ${this.url}`)
                 }
@@ -371,8 +421,10 @@ export class TunnelManager {
                 if (settled) {
                   // Бесплатный домен localhost.run периодически меняется —
                   // отдаём панели актуальный адрес.
-                  console.log(`[tunnel] адрес туннеля обновлён: ${this.url}`)
-                  this.onUpdate()
+                  if (changed) {
+                    console.log(`[tunnel] адрес туннеля обновлён: ${this.url}`)
+                    this.onUpdate()
+                  }
                 } else {
                   ready()
                 }
@@ -454,6 +506,7 @@ export class TunnelManager {
             this.child = null
             this.url = null
             this.registered = false
+            this.activeProvider = null
             this.error = `Ошибка запуска ${provider}: ${cause.message}`
             this.onUpdate()
           }
@@ -470,6 +523,7 @@ export class TunnelManager {
           const wasReady = this.registered && this.url !== null
           this.child = null
           this.registered = false
+          this.activeProvider = null
 
           if (wasReady) {
             // Туннель работал, но процесс неожиданно завершился
@@ -483,9 +537,7 @@ export class TunnelManager {
           }
 
           this.url = null
-          const message = this.failureMessage(
-            `${provider === 'cloudflared' ? 'cloudflared' : 'ssh'} завершился (код ${code ?? '—'})`
-          )
+          const message = this.failureMessage(`${provider} завершился (код ${code ?? '—'})`)
           this.error = message
           this.onUpdate()
           finish(new Error(message))
@@ -519,6 +571,7 @@ export class TunnelManager {
     this.child = null
     this.url = null
     this.registered = false
+    this.activeProvider = null
     if (child) {
       try {
         child.kill()

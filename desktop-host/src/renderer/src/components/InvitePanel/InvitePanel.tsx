@@ -120,6 +120,12 @@ export function InvitePanel() {
               <div className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-2 text-[11px] text-emerald-200">
                 Туннель запущен: <span className="break-all font-mono">{invite.tunnel.url}</span>
               </div>
+              {invite.tunnel.provider === 'tunnl.gg' && (
+                <p className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-200">
+                  При первом открытии ссылки в браузере появится предупреждение tunnl.gg — нажмите
+                  «Continue to site». После этого игрок попадёт в VTT.
+                </p>
+              )}
               <button
                 type="button"
                 disabled={busy}

@@ -273,12 +273,14 @@ scripts/            интеграционный тест, лаунчер, яр�
   и запускает оттуда. Проект при этом может лежать в папке с русским названием.
 - Ярлык: `npm run shortcut`; запуск: ярлык «VTT» или `scripts/launch-vtt.ps1`.
 - Логи запуска: `desktop-host/out/launcher.log`, `electron.log`, `electron-error.log`.
-- Туннель для игроков: по умолчанию SSH-туннель `localhost.run` (OpenSSH), резервный —
-  `cloudflared` quick tunnel; можно вставить ручной адрес в панели «Приглашение».
+- Туннель для игроков: по умолчанию SSH-туннель `tunnl.gg` (OpenSSH), резервный —
+  `cloudflared` quick tunnel; `localhost.run` доступен явно через `VTT_TUNNEL_PROVIDER`;
+  можно вставить ручной адрес в панели «Приглашение».
   Транспорт cloudflared по умолчанию — HTTP/2 (TCP/443): QUIC/UDP 7844 часто закрыт, и тогда
   адрес печатается, но туннель не регистрируется. Переопределения — `VTT_TUNNEL_PROVIDER`
-  и `VTT_CLOUDFLARED_PROTOCOL`. Туннель считается готовым только после регистрации и
-  подтверждения имени в DNS.
+  и `VTT_CLOUDFLARED_PROTOCOL`. Туннель считается готовым только после регистрации,
+  подтверждения имени в DNS и ответа `/api/health` через туннель. Бесплатный tunnl.gg
+  показывает браузерам страницу предупреждения (кнопка «Continue to site»).
 - Данные: `%APPDATA%\desktop-host\vtt-data` (переопределяется `VTT_DATA_DIR`, порт — `VTT_PORT`).
 
 ---
