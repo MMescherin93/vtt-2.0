@@ -117,7 +117,9 @@ function currentInvite(): InviteInfo {
       lanIp: statusCache.lanIp,
       clientPort: statusCache.clientPort,
       servingClient: statusCache.servingClient,
-      tunnelUrl: tunnelStatus.url ?? settings?.get().tunnelUrl ?? null,
+      // Адрес quick-туннеля действителен только пока он зарегистрирован.
+      // Иначе (ошибка/завершение cloudflared) не отдаём игрокам мёртвую ссылку.
+      tunnelUrl: tunnelStatus.running ? tunnelStatus.url : (settings?.get().tunnelUrl ?? null),
       tunnel: tunnelStatus
     },
     sessionManager?.getActiveId() ?? null

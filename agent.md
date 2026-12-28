@@ -274,6 +274,8 @@ scripts/            интеграционный тест, лаунчер, яр�
 - Ярлык: `npm run shortcut`; запуск: ярлык «VTT» или `scripts/launch-vtt.ps1`.
 - Логи запуска: `desktop-host/out/launcher.log`, `electron.log`, `electron-error.log`.
 - Туннель для игроков: `cloudflared` quick tunnel или ручной адрес в панели «Приглашение».
+  Транспорт cloudflared по умолчанию — HTTP/2 (TCP/443): QUIC/UDP 7844 часто закрыт, и тогда
+  адрес печатается, но туннель не регистрируется. Переопределение — `VTT_CLOUDFLARED_PROTOCOL`.
 - Данные: `%APPDATA%\desktop-host\vtt-data` (переопределяется `VTT_DATA_DIR`, порт — `VTT_PORT`).
 
 ---
