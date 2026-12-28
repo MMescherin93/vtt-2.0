@@ -154,6 +154,16 @@ async function main(): Promise<void> {
       BUILT_IN_EXTENSIONS.every((definition) => categories.has(definition.category ?? 'basic')),
     'все расширения разложены по разделам каталога'
   )
+  const bastionDefinition = BUILT_IN_EXTENSIONS.find(
+    (definition) => definition.id === 'bastion-sheet'
+  )
+  check(
+    bastionDefinition?.category === 'bastion' &&
+      bastionDefinition.panel === true &&
+      bastionDefinition.playerWritable === true &&
+      bastionDefinition.metaKey === 'com.bastion.sheet/state',
+    'лист «Бастион. Земли электричества» зарегистрирован как общий редактируемый модуль'
+  )
   check(
     toolForHotkeyCode('KeyV') === 'select' &&
       toolForHotkeyCode('KeyH') === 'pan' &&
@@ -425,6 +435,39 @@ async function main(): Promise<void> {
     'иконки Hero Kids доступны'
   )
 
+  const bastionPage = await fetch(`http://localhost:${PORT}/extensions/bastion-sheet/index.html`)
+  const bastionHtml = await bastionPage.text()
+  check(
+    bastionPage.status === 200 &&
+      bastionHtml.includes('data-field="strength"') &&
+      bastionHtml.includes('data-check="strength"') &&
+      bastionHtml.includes('app.js'),
+    'страница листа «Бастион. Земли электричества» доступна'
+  )
+  const bastionApp = await fetch(`http://localhost:${PORT}/extensions/bastion-sheet/app.js`)
+  const bastionSource = await bastionApp.text()
+  check(
+    bastionApp.status === 200 &&
+      (bastionApp.headers.get('content-type') ?? '').includes('javascript') &&
+      bastionSource.includes("type: 'setMetadata'") &&
+      bastionSource.includes("type: 'chat'") &&
+      bastionSource.includes('rollD20') &&
+      !bastionSource.includes('cdn.jsdelivr.net'),
+    'лист «Бастион. Земли электричества» умеет сохраняться, бросать d20 и писать в чат'
+  )
+  const bastionStyles = await fetch(`http://localhost:${PORT}/extensions/bastion-sheet/styles.css`)
+  check(
+    bastionStyles.status === 200 &&
+      (bastionStyles.headers.get('content-type') ?? '').includes('text/css'),
+    'стили листа «Бастион. Земли электричества» доступны'
+  )
+  const bastionIcon = await fetch(`http://localhost:${PORT}/extensions/bastion-sheet/icon.svg`)
+  check(
+    bastionIcon.status === 200 &&
+      (bastionIcon.headers.get('content-type') ?? '').includes('image/svg+xml'),
+    'иконка листа «Бастион. Земли электричества» доступна'
+  )
+
   // В лист Hero Kids пишет только Мастер
   let herokidsForbidden = false
   const onHeroKidsForbidden = (): void => {
@@ -452,6 +495,38 @@ async function main(): Promise<void> {
     azagUpdate.extensionId === 'azag-sheet' &&
       Array.isArray((azagUpdate.state as { chars?: unknown[] }).chars),
     'игрок может сохранить лист AZAG'
+  )
+
+  // Лист «Бастион. Земли электричества» общий и редактируется игроками
+  const bastionUpdatePromise = watch<{ extensionId: string; state: unknown }>(
+    client,
+    'extension:update'
+  )
+  client.emit('extension:update', {
+    extensionId: 'bastion-sheet',
+    state: {
+      version: 1,
+      currentId: 'b1',
+      chars: [
+        {
+          id: 'b1',
+          fields: {
+            name: 'Мара',
+            strength: '12',
+            scars: ['Ожог'],
+            inventory: [{ text: 'Монтировка', bulky: true, blast: false }]
+          }
+        }
+      ]
+    }
+  })
+  const bastionUpdate = await bastionUpdatePromise
+  check(
+    bastionUpdate.extensionId === 'bastion-sheet' &&
+      Array.isArray((bastionUpdate.state as { chars?: unknown[] }).chars) &&
+      (bastionUpdate.state as { chars: Array<{ fields?: { name?: string } }> }).chars[0]?.fields
+        ?.name === 'Мара',
+    'игрок может сохранить лист «Бастион. Земли электричества»'
   )
 
   // Лист «Агона» тоже общий и доступен игрокам

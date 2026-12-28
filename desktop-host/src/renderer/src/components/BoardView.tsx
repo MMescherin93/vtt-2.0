@@ -119,6 +119,8 @@ export function BoardView() {
   const rootRollOpen = rootRollEnabled && (modulePanels['root-roll'] ?? false)
   const rootMovesEnabled = extensions['root-moves'] ?? false
   const rootMovesOpen = rootMovesEnabled && (modulePanels['root-moves'] ?? false)
+  const bastionSheetEnabled = extensions['bastion-sheet'] ?? false
+  const bastionSheetOpen = bastionSheetEnabled && (modulePanels['bastion-sheet'] ?? false)
   const herokidsEnabled = extensions['herokids'] ?? false
   const herokidsOpen = herokidsEnabled && (modulePanels['herokids'] ?? false)
 
@@ -440,6 +442,27 @@ export function BoardView() {
           onSendChat={sendChat}
           onClose={() => toggleModulePanel('root-moves', false)}
           storageKey="vtt.gm.panel.root-moves"
+        />
+      )}
+
+      {bastionSheetOpen && (
+        <CharacterSheetFrame
+          title="Бастион — лист персонажа"
+          src={`${assetsBaseUrl}/extensions/bastion-sheet/index.html`}
+          extensionId="bastion-sheet"
+          role="gm"
+          allowPlayerWrite
+          metaKey="com.bastion.sheet/state"
+          perClientSelection
+          mergeListKey="chars"
+          state={session.extensionState['bastion-sheet'] ?? null}
+          onChange={(next) => void setExtensionState('bastion-sheet', next)}
+          onChat={sendChat}
+          onClose={() => toggleModulePanel('bastion-sheet', false)}
+          width={1040}
+          height={760}
+          storageKey="vtt.gm.panel.bastion-sheet"
+          defaultPosition={{ x: 130, y: 16 }}
         />
       )}
 

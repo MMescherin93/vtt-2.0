@@ -33,6 +33,11 @@ export const EXTENSION_CATEGORIES: ExtensionCategory[] = [
     description: 'Модули для Root: The Roleplaying Game — листы бродяг, броски и ходы'
   },
   {
+    id: 'bastion',
+    title: 'Бастион. Земли электричества',
+    description: 'Модули игры «Бастион. Земли электричества»: интерактивный лист персонажа'
+  },
+  {
     id: 'herokids',
     title: 'Hero Kids',
     description: 'Модули игры «Маленькие герои»: лист персонажа и карточки предметов'
@@ -287,6 +292,19 @@ export const BUILT_IN_EXTENSIONS: ExtensionDefinition[] = [
     icon: '/extensions/herokids/icon.svg',
     panel: true,
     metaKey: 'com.herokids/state'
+  },
+  {
+    id: 'bastion-sheet',
+    title: 'Бастион — лист персонажа',
+    description:
+      'Лист персонажа «Бастион. Земли электричества»: несколько персонажей, Сила, Ловкость, Харизма, ОЗ, Броня, шрамы, инвентарь с отметками «Громоздкое» и «Взрыв», проверки d20. Редактировать могут все участники',
+    scope: 'both',
+    defaultEnabled: false,
+    category: 'bastion',
+    icon: '/extensions/bastion-sheet/icon.svg',
+    panel: true,
+    playerWritable: true,
+    metaKey: 'com.bastion.sheet/state'
   }
 ]
 

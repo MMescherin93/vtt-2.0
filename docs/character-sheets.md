@@ -91,6 +91,7 @@
 - «Запретные земли» — `forbidden-lands-sheet`;
 - «Агон» — `agon-sheet`;
 - «Корни» — `root-sheet`;
+- «Бастион. Земли электричества» — `bastion-sheet`;
 - Hero Kids — `herokids` (лист героя и монстра).
 
 Все они уже используют `CharacterSheetFrame`; новые листы обязаны делать так же.

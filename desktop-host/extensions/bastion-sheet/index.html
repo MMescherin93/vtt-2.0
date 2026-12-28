@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Бастион. Земли электричества — лист персонажа</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" title="Бастион. Земли электричества">
+      <span class="sigil" aria-hidden="true">ϟ</span>
+      <div>
+        <strong>БАСТИОН</strong>
+        <small>Земли электричества</small>
+      </div>
+    </div>
+
+    <div class="char-controls">
+      <label class="char-pick" for="charSelect">
+        Лист
+        <select id="charSelect" aria-label="Выбрать лист персонажа"></select>
+      </label>
+      <button id="newChar" class="ghost" type="button" title="Создать нового персонажа">＋ Новый</button>
+      <button id="deleteChar" class="ghost danger" type="button" title="Удалить текущий лист">Удалить</button>
+    </div>
+
+    <div class="top-actions">
+      <span id="status" class="status" role="status">сохранено локально</span>
+      <button id="reset" class="ghost" type="button">Сбросить лист</button>
+    </div>
+  </header>
+
+  <main class="sheet-wrap" id="sheetWrap">
+    <section class="sheet" aria-label="Лист персонажа «Бастион. Земли электричества»">
+      <header class="sheet-head">
+        <div class="title-card">
+          <svg class="title-bolt" viewBox="0 0 100 160" aria-hidden="true">
+            <path d="M62 4 16 88h30L36 156 88 62H56L62 4Z" fill="currentColor"/>
+          </svg>
+          <span class="title-kicker">Лист персонажа</span>
+          <h1>БАСТИОН</h1>
+          <p>Земли электричества</p>
+        </div>
+
+        <div class="identity-fields">
+          <label class="field name-field">
+            <span>Имя</span>
+            <input data-field="name" maxlength="120" autocomplete="off" placeholder="Имя персонажа">
+          </label>
+          <label class="field career-field">
+            <span>Карьера</span>
+            <input data-field="career" maxlength="120" autocomplete="off" placeholder="Неудавшаяся карьера">
+          </label>
+          <label class="field money-field">
+            <span>£</span>
+            <input data-field="money" maxlength="120" autocomplete="off" placeholder="Наличные">
+          </label>
+          <label class="field debt-field">
+            <span>Долг</span>
+            <input data-field="debt" maxlength="120" autocomplete="off" placeholder="Сумма или кому">
+          </label>
+        </div>
+      </header>
+
+      <div class="sheet-grid">
+        <div class="left-col">
+          <section class="panel abilities" aria-labelledby="abilitiesTitle">
+            <div class="panel-head">
+              <h2 id="abilitiesTitle">Характеристики</h2>
+              <span>проверка · d20 ≤ значение</span>
+            </div>
+
+            <div class="ability-grid">
+              <div class="ability" data-stat="strength">
+                <label for="statStrength">Сила</label>
+                <input id="statStrength" class="ability-value" data-field="strength" type="text"
+                       inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00">
+                <small>Мощь и стойкость</small>
+                <button type="button" data-check="strength">d20 · проверка</button>
+              </div>
+              <div class="ability" data-stat="dexterity">
+                <label for="statDexterity">Ловкость</label>
+                <input id="statDexterity" class="ability-value" data-field="dexterity" type="text"
+                       inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00">
+                <small>Быстрота и точность</small>
+                <button type="button" data-check="dexterity">d20 · проверка</button>
+              </div>
+              <div class="ability" data-stat="charisma">
+                <label for="statCharisma">Харизма</label>
+                <input id="statCharisma" class="ability-value" data-field="charisma" type="text"
+                       inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00">
+                <small>Обаяние и уверенность</small>
+                <button type="button" data-check="charisma">d20 · проверка</button>
+              </div>
+            </div>
+
+            <div class="vitals">
+              <label class="vital" for="statHp">
+                <span>ОЗ</span>
+                <input id="statHp" data-field="hp" type="text" inputmode="numeric"
+                       maxlength="2" autocomplete="off" placeholder="0" aria-label="Очки защиты">
+              </label>
+              <label class="vital" for="statArmor">
+                <span>Броня</span>
+                <input id="statArmor" data-field="armor" type="text" inputmode="numeric"
+                       maxlength="2" autocomplete="off" placeholder="0" aria-label="Броня">
+              </label>
+            </div>
+          </section>
+
+          <section class="panel scars" aria-labelledby="scarsTitle">
+            <div class="panel-head">
+              <h2 id="scarsTitle">Шрамы</h2>
+              <span>5 отметок</span>
+            </div>
+            <div class="scar-lines">
+              <label class="scar-line">
+                <span class="scar-num">01</span>
+                <input data-scar="0" maxlength="180" autocomplete="off" placeholder="Что осталось на память?">
+              </label>
+              <label class="scar-line">
+                <span class="scar-num">02</span>
+                <input data-scar="1" maxlength="180" autocomplete="off">
+              </label>
+              <label class="scar-line">
+                <span class="scar-num">03</span>
+                <input data-scar="2" maxlength="180" autocomplete="off">
+              </label>
+              <label class="scar-line">
+                <span class="scar-num">04</span>
+                <input data-scar="3" maxlength="180" autocomplete="off">
+              </label>
+              <label class="scar-line">
+                <span class="scar-num">05</span>
+                <input data-scar="4" maxlength="180" autocomplete="off">
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel inventory" aria-labelledby="inventoryTitle">
+          <div class="panel-head">
+            <h2 id="inventoryTitle">Инвентарь</h2>
+            <span>9 слотов</span>
+          </div>
+          <div class="inv-head" aria-hidden="true">
+            <span>Предмет</span>
+            <span>Громоздкое</span>
+            <span>Взрыв</span>
+          </div>
+          <div class="inv-rows" id="invRows"></div>
+          <p class="inv-legend">
+            <b>Громоздкое</b> — предмет занимает две руки; больше двух таких предметов снижают ОЗ до 0.
+            <b>Взрыв</b> — урон по всем целям в области.
+          </p>
+          <p class="bulky-warning" id="bulkyWarning" role="status"></p>
+        </section>
+      </div>
+
+      <footer class="sheet-foot">Лист персонажа · по бланку станции «Ролевая»</footer>
+    </section>
+
+    <div id="lastRoll" class="last-roll hidden" role="status" aria-live="polite"></div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
